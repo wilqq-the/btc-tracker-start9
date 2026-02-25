@@ -1,0 +1,98 @@
+id: btc-tracker
+title: BTC Tracker
+version: 0.7.0
+release-notes: |
+  Initial Start9 release of BTC Tracker.
+  Full feature parity with Docker and Umbrel versions.
+license: MIT
+wrapper-repo: "https://github.com/wilqq-the/BTC-Tracker"
+upstream-repo: "https://github.com/wilqq-the/BTC-Tracker"
+support-site: "https://github.com/wilqq-the/BTC-Tracker/issues"
+marketing-site: "https://github.com/wilqq-the/BTC-Tracker"
+build: ["make"]
+min-os-version: "0.3.0"
+description:
+  short: Self-hosted Bitcoin portfolio tracker
+  long: |
+    Track your Bitcoin investments privately on your own server.
+    Import transactions from exchanges or add them manually.
+    Multi-user support with admin controls.
+
+    Features:
+    - Live Bitcoin price updates with real-time P&L calculations
+    - Transaction history (buy, sell, transfer)
+    - Multi-currency support (USD, EUR, GBP, PLN, custom)
+    - Analytics and insights with interactive charts
+    - DCA (Dollar-Cost Averaging) automation
+    - Savings goals tracking
+    - Customizable dashboard with drag and drop widgets
+    - Hot/cold wallet distribution tracking
+
+    Your data never leaves your server.
+assets:
+  license: LICENSE
+  icon: icon.png
+  instructions: instructions.md
+main:
+  type: docker
+  image: main
+  entrypoint: docker_entrypoint.sh
+  args: []
+  mounts:
+    main: /app/data
+health-checks:
+  main:
+    name: Web Interface
+    success-message: BTC Tracker is ready to visit in a web browser
+    type: docker
+    image: main
+    entrypoint: check-web.sh
+    args: []
+    inject: true
+    system: false
+    io-format: json
+volumes:
+  main:
+    type: data
+interfaces:
+  main:
+    name: BTC Tracker Web Interface
+    description: The main web interface for BTC Tracker portfolio tracking
+    tor-config:
+      port-mapping:
+        80: "3000"
+    lan-config:
+      443:
+        ssl: true
+        internal: 3000
+    ui: true
+    protocols:
+      - tcp
+      - http
+backup:
+  create:
+    type: docker
+    image: compat
+    system: true
+    entrypoint: compat
+    args:
+      - duplicity
+      - create
+      - /mnt/backup
+      - /app/data
+    mounts:
+      BACKUP: /mnt/backup
+      main: /app/data
+  restore:
+    type: docker
+    image: compat
+    system: true
+    entrypoint: compat
+    args:
+      - duplicity
+      - restore
+      - /mnt/backup
+      - /app/data
+    mounts:
+      BACKUP: /mnt/backup
+      main: /app/data
