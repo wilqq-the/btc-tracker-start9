@@ -1,8 +1,16 @@
-# BTC Tracker — Start9 Wrapper
+<p align="center">
+  <img src="icon.png" width="120" alt="BTC Tracker logo" />
+</p>
 
-This repository contains the Start9/StartOS packaging wrapper for [BTC Tracker](https://github.com/wilqq-the/BTC-Tracker), a self-hosted Bitcoin portfolio tracker.
+<h1 align="center">BTC Tracker — Start9 Wrapper</h1>
 
-The wrapper pulls the upstream Docker image from Docker Hub and packages it into a `.s9pk` file that can be sideloaded or submitted to the Start9 Community Registry.
+<p align="center">
+  Start9/StartOS packaging wrapper for <a href="https://github.com/wilqq-the/BTC-Tracker">BTC Tracker</a>, a self-hosted Bitcoin portfolio tracker.
+</p>
+
+---
+
+Pulls the upstream Docker image from Docker Hub and packages it into a `.s9pk` file that can be sideloaded or submitted to the Start9 Community Registry.
 
 ## Files
 
@@ -13,32 +21,19 @@ The wrapper pulls the upstream Docker image from Docker Hub and packages it into
 | `docker_entrypoint.sh` | Start9 entrypoint — sets env vars, then starts the app |
 | `check-web.sh` | Health check script injected into the running container |
 | `instructions.md` | User-facing instructions shown in the Start9 UI |
-| `LICENSE` | MIT license |
-| `icon.png` | **Required — not included, see below** |
 | `Makefile` | Builds the `.s9pk` package |
 | `prepare.sh` | Installs all build dependencies on Debian/Ubuntu |
+| `LICENSE` | MIT license |
 
 ## Prerequisites
 
-### icon.png
-
-You must supply a **512×512 PNG** icon before building:
-
-```bash
-# Option A: convert the upstream SVG with ImageMagick
-convert -background none -resize 512x512 \
-    ../WebApp/public/favicon.svg icon.png
-
-# Option B: provide your own 512×512 PNG named icon.png
-```
-
-### Build tools
+Install all build tools on Debian/Ubuntu:
 
 ```bash
 ./prepare.sh
 ```
 
-This installs Docker, Docker Buildx, Rust/Cargo, start-sdk, and yq on Debian/Ubuntu.
+This installs Docker, Docker Buildx, Rust/Cargo, start-sdk, and yq.
 
 ## Building
 
@@ -53,7 +48,7 @@ make arm
 make x86
 ```
 
-This produces `btc-tracker.s9pk`.
+Produces `btc-tracker.s9pk`.
 
 ## Verifying
 
@@ -63,22 +58,27 @@ make verify
 
 ## Testing on StartOS
 
-1. Copy `btc-tracker.s9pk` to your StartOS device (or use `make install`)
-2. In the StartOS UI go to **System → Sideload a Service**
-3. Upload `btc-tracker.s9pk` and click **Install**
-4. Start the service and wait for the health check to pass
-5. Click **Launch UI**
+1. In the StartOS UI go to **System → Sideload a Service**
+2. Upload `btc-tracker.s9pk` and click **Install**
+3. Start the service and wait for the health check to pass
+4. Click **Launch UI**
+
+Or install directly from the CLI (requires `~/.embassy/config.yaml`):
+
+```bash
+make install
+```
 
 ## How It Works
 
 The wrapper `Dockerfile` extends `thewilqq/btc-tracker:stable` from Docker Hub and adds:
 
-- `/docker_entrypoint.sh` — sets `DATABASE_URL`, `NEXTAUTH_SECRET`, and `NEXTAUTH_URL` before handing off to the upstream entrypoint
+- `/docker_entrypoint.sh` — generates/persists `NEXTAUTH_SECRET`, sets `DATABASE_URL` and `NEXTAUTH_URL`, then hands off to the upstream entrypoint
 - `/usr/local/bin/check-web.sh` — lightweight health check that queries `/api/health`
 
-**Secret persistence:** `NEXTAUTH_SECRET` is generated on first boot and written to `/app/data/.nextauth_secret` inside the persistent volume so it survives restarts and upgrades.
+**Secret persistence:** `NEXTAUTH_SECRET` is generated on first boot and stored in `/app/data/.nextauth_secret` so it survives restarts and upgrades.
 
-**NEXTAUTH_URL:** If Start9 provides a `TOR_ADDRESS` environment variable the URL is set to `http://$TOR_ADDRESS`. Otherwise it defaults to `http://localhost:3000`.
+**NEXTAUTH_URL:** Set to `http://$TOR_ADDRESS` if Start9 provides that variable, otherwise falls back to `http://localhost:3000`.
 
 ## Updating
 
